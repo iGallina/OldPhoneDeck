@@ -121,16 +121,21 @@ final class HTTPConnection {
 final class HTTPServer {
     private let listener: NWListener
     let queue: DispatchQueue
+    let port: UInt16
 
     init(port: UInt16, parameters: NWParameters = .tcp, queue: DispatchQueue = DispatchQueue(label: "http")) throws {
         self.queue = queue
         listener = try NWListener(using: parameters, on: NWEndpoint.Port(rawValue: port)!)
+        self.port = port
     }
 
     func start(_ handler: @escaping (HTTPRequest, HTTPConnection) -> Void) {
         listener.newConnectionHandler = { [queue] nw in HTTPConnection(nw).start(queue: queue, handler: handler) }
-        listener.stateUpdateHandler = { state in
-            if case .failed(let e) = state { print("Server failed: \(e)"); exit(1) }
+        listener.stateUpdateHandler = { [port] state in
+            if case .failed(let e) = state {
+                let busy = e == .posix(.EADDRINUSE)
+                DispatchQueue.main.async { fail(busy ? "Port \(port) is in use. Is OldPhoneDeck already running?" : "Server failed: \(e)") }
+            }
         }
         listener.start(queue: queue)
     }

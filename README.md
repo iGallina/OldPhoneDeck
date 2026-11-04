@@ -30,11 +30,28 @@ No jailbreak, no App Store, nothing to install on the phone: it runs in Safari, 
 ```bash
 git clone https://github.com/iGallina/OldPhoneDeck.git
 cd OldPhoneDeck
-swift build -c release
-.build/release/oldphonedeck
+scripts/build-app.sh
 ```
 
-It prints a link like `http://192.168.x.x:8045/#k=<token>`. On the phone:
+This builds **OldPhoneDeck.app**, installs it in `~/Applications` and opens it. It runs as a menu bar icon (no Dock icon, no terminal window). From then on, double-click it in `~/Applications` (or Spotlight) to start it, or turn on **Open at Login** in its menu.
+
+The menu bar icon gives you:
+
+| Menu item | What it does |
+|---|---|
+| Copy Phone Link | `http://192.168.x.x:8045/#k=<token>`, to open on the phone |
+| Copy Secure Link | The HTTPS link for voice, camera and mic (modern iPhones) |
+| Copy Certificate Profile Link | The one-time HTTPS setup profile |
+| Copy OBS Camera Link | The phone camera as an OBS Media Source |
+| Open Settings Folder | `~/.oldphonedeck` |
+| Open at Login | Starts OldPhoneDeck when you log in |
+| Quit OldPhoneDeck | Stops the server |
+
+If you use a menu bar manager (Ice, Thaw, Bartender), it may put the new icon in its hidden section. Drag it into the visible section.
+
+Prefer the terminal? `swift build -c release && .build/release/oldphonedeck` prints the same links and adds the same menu bar icon.
+
+Copy the phone link from the menu and send it to the phone (AirDrop, Messages, or type it). On the phone:
 
 1. Open that link in **Safari**.
 2. Tap **Share → Add to Home Screen** and launch it from there to run it full screen.
@@ -49,7 +66,7 @@ Tips for a dedicated desk display: set **Auto-Lock → Never**, and use **Guided
 | **Accessibility** | Take note presses Return in Claude to send your note |
 | **Automation → Spotify / Music** | Reading what's playing and controlling playback |
 
-They're granted to the app you run `oldphonedeck` from (e.g. Terminal).
+They're granted to **OldPhoneDeck** (or to Terminal, if you run the binary from there). The app has an ad-hoc signature, so macOS may ask again after you rebuild it.
 
 ### Modern iPhone: voice, camera and mic (optional)
 
@@ -108,7 +125,9 @@ Settings live in `~/.oldphonedeck/`: `token` (the access code), `launcher.json` 
 | Phone shows a blank page | Is the Mac on the same Wi-Fi? Check the printed IP. Old iOS can't run modern JavaScript, so if you edited `index.html`, keep it ES5. |
 | "This Connection Is Not Private" | Finish step 3 of the HTTPS setup (Certificate Trust Settings). |
 | Now playing stays empty | Approve macOS's "allow to control Spotify / Music" prompt, then wait a few seconds. |
-| Take note opens Claude but doesn't send | Grant Accessibility to the app running `oldphonedeck`. |
+| Take note opens Claude but doesn't send | Grant Accessibility to OldPhoneDeck (or to Terminal, if you run the binary). After a rebuild, remove the old entry and add it again. |
+| No menu bar icon | A menu bar manager (Ice, Thaw, Bartender) hid it, or the notch covers it. Show it in that app's settings. |
+| "Port 8045 is in use" | OldPhoneDeck is already running (check the menu bar), or another app uses the port: start with `--port`. |
 | Mic says "No audio device matching BlackHole" | Install BlackHole 2ch, or ignore it if you don't use the mic. |
 
 ## Built with Claude Code

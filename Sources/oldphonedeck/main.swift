@@ -69,7 +69,7 @@ app.setActivationPolicy(.accessory)
 // MARK: Services
 
 let server: HTTPServer
-do { server = try HTTPServer(port: opts.port) } catch { print("Cannot listen on \(opts.port): \(error)"); exit(1) }
+do { server = try HTTPServer(port: opts.port) } catch { fail("Cannot listen on port \(opts.port): \(error)") }
 
 // Camera + mic from a modern iPhone (browser, over the secure WebSocket).
 var cameraViewers: [ObjectIdentifier: HTTPConnection] = [:]   // touched only on server.queue
@@ -85,7 +85,8 @@ music.start()
 
 // MARK: Routes
 
-let webRoot = Bundle.module.url(forResource: "web", withExtension: nil)!
+// Inside OldPhoneDeck.app the page lives in Contents/Resources; `swift run` uses the SwiftPM resource bundle.
+let webRoot = Bundle.main.url(forResource: "web", withExtension: nil) ?? Bundle.module.url(forResource: "web", withExtension: nil)!
 
 let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
     // Public: the page shell (so a home-screen bookmark loads) and the local CA as an iOS profile.
@@ -188,18 +189,21 @@ if !AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedVal
     print("⚠️  Grant Accessibility permission (System Settings → Privacy & Security → Accessibility) so Take note can press Return in Claude.")
 }
 
+let links = Links(ip: lanIP, port: opts.port, token: token)
+let statusMenu = StatusMenu(links: links, https: httpsServer != nil)
+
 print("""
 
-OldPhoneDeck is running. On the phone (same Wi-Fi), open Safari and go to:
+OldPhoneDeck is running (menu bar icon: 📱). On the phone (same Wi-Fi), open Safari and go to:
 
-    http://\(lanIP):\(opts.port)/#k=\(token)
+    \(links.deck)
 
 Then tap Share → Add to Home Screen. Hold any key to choose your apps.
 
-Modern iPhone (voice, camera, mic): once, open http://\(lanIP):\(opts.port)/oldphonedeck.mobileconfig,
+Modern iPhone (voice, camera, mic): once, open \(links.profile),
 install it, enable it in Settings → General → About → Certificate Trust Settings,
-then use https://\(lanIP):\(opts.port + 2)/#k=\(token)
-Camera for OBS (Media Source): http://localhost:\(opts.port)/camera.mjpg?k=\(token)
+then use \(links.secureDeck)
+Camera for OBS (Media Source): \(links.camera)
 Ctrl-C to quit.
 
 """)
