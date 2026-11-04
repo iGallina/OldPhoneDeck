@@ -28,7 +28,7 @@ No jailbreak, no App Store, nothing to install on the phone: it runs in Safari, 
 ## Quick start
 
 ```bash
-git clone https://github.com/<you>/OldPhoneDeck.git
+git clone https://github.com/iGallina/OldPhoneDeck.git
 cd OldPhoneDeck
 swift build -c release
 .build/release/oldphonedeck
