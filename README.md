@@ -16,6 +16,7 @@ No jailbreak, no App Store, nothing to install on the phone: it runs in Safari, 
 - **Now playing:** artwork, track, progress, and previous / play-pause / next for **Spotify** or **Apple Music**.
 - **Internet widget:** download, upload and ping (macOS's built-in `networkQuality`), plus a live traffic graph. Tap it to re-test.
 - **Batteries widget:** MacBook, Magic Keyboard / Mouse / Trackpad and AirPods (with case), each as an icon + percentage.
+- **Hub tab:** AI usage limits for Claude, Codex and Antigravity (5-hour and weekly bars, amber at 70 %, red at 90 %, grey with the age when the number is stale), plus CPU, RAM and disk bars and the memory-pressure word. Read-only: the limits come from the caches SmallTV keeps in `~/Tools/smalltv/state/` (`GET /ai`); OldPhoneDeck calls no vendor and opens no login file. Without SmallTV the limit rows stay empty.
 - **Fits any iPhone:** a compact 480×320 layout on old phones; full-width landscape and a portrait layout on modern ones.
 - **Modern iPhones also get:** voice input for Take note, and a **Phone** tab that streams the camera (into OBS) and the mic (into BlackHole) to your Mac.
 
@@ -99,6 +100,8 @@ iPhone (Safari)                     Mac: oldphonedeck (Swift, no dependencies)
 | Now playing | AppleScript to Spotify / Music, with a timeout so a pending permission prompt can't freeze it |
 | Internet | `/usr/bin/networkQuality -c` + `en*` interface byte counters |
 | Batteries | IOKit power sources, `ioreg -r -k BatteryPercent`, `system_profiler SPBluetoothDataType` |
+| Hub: AI limits | Reads `cache-claude/codex/agy.json` from `~/Tools/smalltv/state/` (`GET /ai`). Antigravity's remaining fraction becomes used %; dates are sent as epoch seconds |
+| Hub: PC stats | `host_processor_info` tick deltas, `host_statistics64`, `vm.swapusage`, `kern.memorystatus_vm_pressure_level`, `statvfs` on the Data volume (`host` in `GET /stats`) |
 | HTTPS | Local CA and server certificate generated with the built-in `openssl`, served as an iOS profile |
 
 The whole phone UI is one file, [`Sources/oldphonedeck/web/index.html`](Sources/oldphonedeck/web/index.html). It's deliberately written in ES5 (no arrow functions, `let`, `fetch`…) so iOS 8/9 Safari can run it.
