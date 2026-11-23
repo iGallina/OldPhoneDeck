@@ -121,6 +121,8 @@ let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
         var snap = stats.snapshot()
         snap["music"] = music.snapshot()
         conn.respondJSON(snap)
+    case ("GET", "/ai"):
+        conn.respondJSON(Usage.snapshot())
     case ("POST", "/speedtest"):
         stats.runSpeedTest()
         conn.respond(text: "ok")

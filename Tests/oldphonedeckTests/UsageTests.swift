@@ -115,4 +115,46 @@ final class UsageTests: XCTestCase {
         XCTAssertEqual((json["codex"] as! [Any]).count, 0)
         XCTAssertEqual((json["agy"] as! [String: Any]).count, 0)
     }
+
+    // MARK: Reading the state directory (what GET /ai serves)
+
+    func tempDir() -> URL {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("usage-\(UUID().uuidString)")
+        try! FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: d) }
+        return d
+    }
+
+    func testSnapshotReadsTheThreeCacheFiles() {
+        let d = tempDir()
+        for n in ["claude", "codex", "agy"] { try! fixture("cache-\(n)").write(to: d.appendingPathComponent("cache-\(n).json")) }
+        let s = Usage.snapshot(dir: d, now: now)
+        XCTAssertEqual((s["claude"] as! [Any]).count, 2)
+        XCTAssertEqual((s["codex"] as! [Any]).count, 1)
+        XCTAssertEqual(((s["agy"] as! [String: Any])["groups"] as! [Any]).count, 3)
+    }
+
+    func testSnapshotOfAnEmptyOrMissingDirectoryIsAllEmptyNotACrash() {
+        for d in [tempDir(), URL(fileURLWithPath: "/nonexistent/\(UUID().uuidString)")] {
+            let s = Usage.snapshot(dir: d, now: now)
+            XCTAssertEqual((s["claude"] as! [Any]).count, 0)
+            XCTAssertEqual((s["codex"] as! [Any]).count, 0)
+            XCTAssertEqual((s["agy"] as! [String: Any]).count, 0)
+        }
+    }
+
+    func testOneBrokenFileEmptiesOnlyItsOwnKey() {
+        let d = tempDir()
+        try! fixture("cache-codex").write(to: d.appendingPathComponent("cache-codex.json"))
+        try! Data("{truncated".utf8).write(to: d.appendingPathComponent("cache-claude.json"))
+        let s = Usage.snapshot(dir: d, now: now)
+        XCTAssertEqual((s["claude"] as! [Any]).count, 0)
+        XCTAssertEqual((s["codex"] as! [Any]).count, 1)
+    }
+
+    func testSnapshotIsValidJSONForTheWire() {
+        let d = tempDir()
+        try! fixture("cache-claude").write(to: d.appendingPathComponent("cache-claude.json"))
+        XCTAssertTrue(JSONSerialization.isValidJSONObject(Usage.snapshot(dir: d, now: now)))
+    }
 }

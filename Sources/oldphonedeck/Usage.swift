@@ -104,8 +104,8 @@ enum Usage {
     }
 
     /// Reads the three caches fresh on every call (cheap). A missing or unreadable file leaves its key empty.
-    static func snapshot(now: TimeInterval = Date().timeIntervalSince1970) -> [String: Any] {
-        func read(_ name: String) -> Data? { try? Data(contentsOf: stateDir.appendingPathComponent(name)) }
+    static func snapshot(dir: URL = stateDir, now: TimeInterval = Date().timeIntervalSince1970) -> [String: Any] {
+        func read(_ name: String) -> Data? { try? Data(contentsOf: dir.appendingPathComponent(name)) }
         return json(claude: read("cache-claude.json"), codex: read("cache-codex.json"), agy: read("cache-agy.json"), now: now)
     }
 }
