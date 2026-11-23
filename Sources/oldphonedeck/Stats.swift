@@ -9,11 +9,13 @@ final class Stats {
     private var speed: [String: Any] = [:]
     private var testing = false
     private var batteries: [[String: Any]] = []
+    private var host: [String: Any] = [:]         // CPU/RAM/swap/disk, refreshed every second
+    private var cpuTicks: HostStats.CPUTicks?
 
     func start() {
         let net = DispatchSource.makeTimerSource(queue: queue)
         net.schedule(deadline: .now(), repeating: 1)
-        net.setEventHandler { [weak self] in self?.sampleNetwork() }
+        net.setEventHandler { [weak self] in self?.sampleNetwork(); self?.sampleHost() }
         net.resume()
         let batt = DispatchSource.makeTimerSource(queue: queue)
         batt.schedule(deadline: .now(), repeating: 60)
@@ -35,9 +37,16 @@ final class Stats {
                         "history": history.map { $0[0] }],
                 "speed": s,
                 "batteries": batteries,
+                "host": host,
                 "mac": Host.current().localizedName ?? "Mac",
             ]
         }
+    }
+
+    private func sampleHost() {
+        let r = HostStats.snapshot(prevTicks: cpuTicks)
+        cpuTicks = r.ticks
+        host = r.json
     }
 
     // MARK: Network throughput (all en* interfaces)

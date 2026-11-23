@@ -141,6 +141,9 @@
   #hub .hb { position: absolute; top: 22px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
   #hub .hb i { display: block; height: 100%; border-radius: 3px; }
   #hub .hv { position: absolute; top: 19px; height: 12px; line-height: 12px; font-size: 9.5px; font-weight: 600; text-align: right; -webkit-font-feature-settings: "tnum"; font-feature-settings: "tnum"; }
+  #hubHost .ht, #hubHost .hb, #hubHost .hv { position: absolute; }
+  #hubHost .hn { position: absolute; left: 0; height: 12px; line-height: 12px; font-size: 10px; color: #8e8e93; white-space: nowrap; }
+  #hubHost .hn b { font-weight: 600; }
   #hubEmpty { position: absolute; left: 16px; right: 16px; top: 120px; text-align: center; font-size: 12px; color: #8e8e93; display: none; }
 
   /* ---- sheets ---- */
@@ -214,6 +217,7 @@
   <!-- Hub: AI usage limits (from SmallTV's caches via /ai) -->
   <div id="hub" class="view">
     <div id="hubRows"></div>
+    <div id="hubHost"></div>
     <div id="hubEmpty">Sem dados de uso. O SmallTV precisa estar rodando.</div>
   </div>
 
@@ -631,7 +635,7 @@
     });
   }
   function pollStats() {
-    if (view !== 'deck') return;
+    if (view !== 'deck' && view !== 'hub') return;
     xhr('GET', url('/stats'), null, function (s, text) {
       $('link').className = s === 200 ? 'ok' : '';
       if (s !== 200) return;
@@ -646,6 +650,7 @@
       drawSpark(d.net.history);
       renderBatteries(d.batteries);
       renderMusic(d.music);
+      if (d.host) { hostData = d.host; renderHost(); }
     });
   }
   setInterval(pollStats, 2000);
@@ -721,8 +726,36 @@
     var rows = hubRows().length;
     hubBox.left = 16; hubBox.top = HUB_TOP; hubBox.width = W - 32;
     // Squeeze the gap when many rows (7+ on the 4S) so they stay inside the 320pt stage.
-    HUB_GAP = rows > 6 ? 2 : 5;
+    HUB_GAP = rows > 5 ? 3 : 5;
+    hubHostTop = Math.min(H - 34, hubBox.top + rows * (HUB_H + HUB_GAP) + 4);
     renderHub();
+    renderHost();
+  }
+  // PC stats strip under the limits: CPU, RAM and disk bars, then a line with the memory-pressure word.
+  var hubHostTop = 280, hostData = null;
+  var PRESSURE = { normal: ['normal', '#30d158'], warn: ['atenção', '#ff9f0a'], critical: ['crítico', '#ff453a'] };
+  function gbPt(n) { return (Math.round(n * 10) / 10).toString().replace('.', ',') + ' GB'; }
+  function renderHost() {
+    var box = $('hubHost'), h = hostData;
+    box.innerHTML = '';
+    if (!h || !h.ram || !h.disk) return;
+    var rw = hubBox.width, gap = 10, gw = (rw - 2 * gap) / 3;
+    function grp(i, tag, pct) {
+      var x = i * (gw + gap), t = el('ht', box, tag), vw = 30, tw = 30;
+      px(t, { left: hubBox.left + x, top: hubHostTop });
+      var b = el('hb', box); px(b, { left: hubBox.left + x + tw, top: hubHostTop + 3, width: Math.max(20, gw - tw - vw - 4) });
+      var f = document.createElement('i'); f.style.width = Math.max(2, Math.min(100, pct)) + '%'; f.style.background = barColor(pct); b.appendChild(f);
+      var v = el('hv', box, pct + '%'); px(v, { left: hubBox.left + x + gw - vw, top: hubHostTop, width: vw });
+    }
+    function pctOf(a, b) { return b > 0 ? Math.round(a / b * 100) : 0; }
+    grp(0, 'CPU', h.cpu || 0);
+    grp(1, 'RAM', pctOf(h.ram.used, h.ram.total));
+    grp(2, 'Disco', pctOf(h.disk.total - h.disk.free, h.disk.total));
+    var pr = PRESSURE[h.pressure] || ['–', '#8e8e93'];
+    var n = el('hn', box); n.innerHTML = 'Pressão de memória: <b></b>';
+    n.lastChild.textContent = pr[0]; n.lastChild.style.color = pr[1];
+    n.appendChild(document.createTextNode(' · Swap ' + gbPt(h.swap ? h.swap.used : 0) + ' · Livre ' + gbPt(h.disk.free)));
+    px(n, { left: hubBox.left, top: hubHostTop + 18 });
   }
   function pollAi() {
     if (view !== 'hub') return;
