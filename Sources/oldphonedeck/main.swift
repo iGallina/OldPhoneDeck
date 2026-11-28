@@ -123,6 +123,11 @@ let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
         conn.respondJSON(snap)
     case ("GET", "/ai"):
         conn.respondJSON(Usage.snapshot())
+    case ("GET", "/agenda"):
+        DispatchQueue.global(qos: .utility).async {
+            let snap = Agenda.snapshot()
+            server.queue.async { conn.respondJSON(snap) }
+        }
     case ("POST", "/speedtest"):
         stats.runSpeedTest()
         conn.respond(text: "ok")
