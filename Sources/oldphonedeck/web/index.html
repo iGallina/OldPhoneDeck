@@ -144,7 +144,17 @@
   #hubHost .ht, #hubHost .hb, #hubHost .hv { position: absolute; }
   #hubHost .hn { position: absolute; left: 0; height: 12px; line-height: 12px; font-size: 10px; color: #8e8e93; white-space: nowrap; }
   #hubHost .hn b { font-weight: 600; }
-  #hubEmpty { position: absolute; left: 16px; right: 16px; top: 120px; text-align: center; font-size: 12px; color: #8e8e93; display: none; }
+  #hubAgenda { padding: 9px 11px; }
+  #hubAgenda h3 { margin: 0 0 6px; }
+  #hubAgenda .arow { position: relative; height: 26px; line-height: 26px; border-bottom: .5px solid rgba(255,255,255,.08); }
+  #hubAgenda .arow:last-child { border-bottom: 0; }
+  #hubAgenda .adot { position: absolute; left: 0; top: 10px; width: 6px; height: 6px; border-radius: 3px; background: #aeaeb2; }
+  #hubAgenda .at { position: absolute; left: 10px; top: 0; width: 34px; font-size: 10px; font-weight: 600; color: #aeaeb2;
+    -webkit-font-feature-settings: "tnum"; font-feature-settings: "tnum"; }
+  #hubAgenda .at.allday { color: #64d2ff; }
+  #hubAgenda .an { position: absolute; left: 48px; right: 0; top: 0; font-size: 10.5px; color: #f5f5f7;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #hubEmpty { position: absolute; left: 16px; top: 120px; text-align: center; font-size: 12px; color: #8e8e93; display: none; }
 
   /* ---- sheets ---- */
   .scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,.55); z-index: 10; display: none; }
@@ -214,9 +224,10 @@
     <div id="bat" class="card"><h3>Batteries</h3><div id="batList"></div></div>
   </div>
 
-  <!-- Hub: AI usage limits (from SmallTV's caches via /ai) -->
+  <!-- Hub: AI usage limits (/ai), Agenda (/agenda) and PC stats (/stats) -->
   <div id="hub" class="view">
     <div id="hubRows"></div>
+    <div id="hubAgenda" class="card"><h3>Agenda</h3><div id="hubAgendaList"></div></div>
     <div id="hubHost"></div>
     <div id="hubEmpty">Sem dados de uso. O SmallTV precisa estar rodando.</div>
   </div>
@@ -393,7 +404,7 @@
     $('phone').className = 'view' + (name === 'phone' ? ' on' : '');
     var segs = $('seg').children;
     for (var i = 0; i < segs.length; i++) segs[i].className = segs[i].getAttribute('data-view') === name ? 'on' : '';
-    if (name === 'phone') phoneEnter(); else { pollStats(); if (name === 'hub') { layoutHub(); pollAi(); } }
+    if (name === 'phone') phoneEnter(); else { pollStats(); if (name === 'hub') { layoutHub(); pollAi(); pollAgenda(); } }
     store('view', name);
   }
   // Deck and Hub work on every phone; Phone (camera + mic) only on modern ones. Tabs are 64px wide.
@@ -724,22 +735,37 @@
   }
   function layoutHub() {
     var rows = hubRows().length;
-    hubBox.left = 16; hubBox.top = HUB_TOP; hubBox.width = W - 32;
-    // Squeeze the gap when many rows (7+ on the 4S) so they stay inside the 320pt stage.
-    HUB_GAP = rows > 5 ? 3 : 5;
-    hubHostTop = Math.min(H - 34, hubBox.top + rows * (HUB_H + HUB_GAP) + 4);
+    var ag = $('hubAgenda');
+    if (portrait) {
+      hubBox.left = 16; hubBox.top = 80; hubBox.width = W - 32;
+      HUB_GAP = rows > 5 ? 3 : 5;
+      hubHostWidth = W - 32;
+      hubHostTop = hubBox.top + (rows ? rows * (HUB_H + HUB_GAP) : 44) + 6;
+      var agTop = hubHostTop + 42;
+      px(ag, { left: 16, top: agTop, width: W - 32, height: Math.max(96, H - agTop - 14) });
+      px($('hubEmpty'), { left: 16, top: hubBox.top + 12, width: W - 32 });
+    } else {
+      var agW = W >= 640 ? 220 : 162, gap = 10;
+      hubBox.left = 16; hubBox.top = HUB_TOP; hubBox.width = W - 32 - agW - gap;
+      HUB_GAP = rows > 5 ? 2 : 5;
+      hubHostWidth = W - 32;
+      hubHostTop = H - 40;
+      px(ag, { left: hubBox.left + hubBox.width + gap, top: HUB_TOP, width: agW, height: hubHostTop - HUB_TOP - 10 });
+      px($('hubEmpty'), { left: hubBox.left, top: 120, width: hubBox.width });
+    }
     renderHub();
     renderHost();
+    renderAgenda();
   }
   // PC stats strip under the limits: CPU, RAM and disk bars, then a line with the memory-pressure word.
-  var hubHostTop = 280, hostData = null;
+  var hubHostTop = 280, hubHostWidth = 448, hostData = null;
   var PRESSURE = { normal: ['normal', '#30d158'], warn: ['atenção', '#ff9f0a'], critical: ['crítico', '#ff453a'] };
   function gbPt(n) { return (Math.round(n * 10) / 10).toString().replace('.', ',') + ' GB'; }
   function renderHost() {
     var box = $('hubHost'), h = hostData;
     box.innerHTML = '';
     if (!h || !h.ram || !h.disk) return;
-    var rw = hubBox.width, gap = 10, gw = (rw - 2 * gap) / 3;
+    var rw = hubHostWidth, gap = 10, gw = (rw - 2 * gap) / 3;
     function grp(i, tag, pct) {
       var x = i * (gw + gap), t = el('ht', box, tag), vw = 30, tw = 30;
       px(t, { left: hubBox.left + x, top: hubHostTop });
@@ -766,6 +792,59 @@
     });
   }
   setInterval(pollAi, 30000);
+  // Today's events on the Hub (gmail and insightlab only, max 6, all-day first, epoch times).
+  var agenda = null;
+  var AGENDA_COL = { gmail: '#64d2ff', insightlab: '#30d158' };
+  function isToday(sec) {
+    if (typeof sec !== 'number' || !isFinite(sec)) return false;
+    var d = new Date(sec * 1000), n = new Date();
+    return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+  }
+  function renderAgenda() {
+    var box = $('hubAgendaList');
+    box.innerHTML = '';
+    if (!agenda || !isToday(agenda.at)) {
+      agenda = null;
+      el('empty-note', box, '–');
+      return;
+    }
+    if (agenda.status === 'unconfigured') {
+      el('empty-note', box, 'Agenda não configurada');
+      return;
+    }
+    if (agenda.status !== 'ok') {
+      el('empty-note', box, 'Agenda indisponível');
+      return;
+    }
+    var list = agenda.events || [];
+    if (!list.length) {
+      el('empty-note', box, 'Sem eventos hoje');
+      return;
+    }
+    var max = Math.min(6, list.length), i;
+    for (i = 0; i < max; i++) {
+      var ev = list[i], row = el('arow', box);
+      var dot = el('adot', row);
+      if (AGENDA_COL[ev.account]) dot.style.background = AGENDA_COL[ev.account];
+      el('at' + (ev.all_day ? ' allday' : ''), row, ev.all_day ? 'dia' : (ev.start ? hhmm(ev.start) : '–'));
+      el('an', row, ev.title || '(sem título)');
+      row.title = (ev.all_day ? 'Dia todo' : (ev.start ? hhmm(ev.start) : '')) + ' ' + (ev.title || '');
+    }
+  }
+  function pollAgenda() {
+    if (view !== 'hub') return;
+    xhr('GET', url('/agenda'), null, function (s, text) {
+      if (s !== 200) {
+        if (agenda && !isToday(agenda.at)) { agenda = null; renderAgenda(); }
+        return;
+      }
+      var next;
+      try { next = JSON.parse(text); } catch (e) { return; }
+      agenda = next;
+      renderAgenda();
+    });
+  }
+  setInterval(pollAgenda, 60000);
 
   // ---------- now playing (Spotify / Apple Music on the Mac) ----------
   var PLAY = '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M5 3v10l8-5z" fill="#111"/></svg>';

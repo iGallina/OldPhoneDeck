@@ -82,6 +82,7 @@ let stats = Stats()
 stats.start()
 let music = Music()
 music.start()
+let agendaCache = Agenda.Cache()
 
 // MARK: Routes
 
@@ -123,6 +124,11 @@ let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
         conn.respondJSON(snap)
     case ("GET", "/ai"):
         conn.respondJSON(Usage.snapshot())
+    case ("GET", "/agenda"):
+        DispatchQueue.global(qos: .utility).async {
+            let snap = agendaCache.snapshot()
+            server.queue.async { conn.respondJSON(snap) }
+        }
     case ("POST", "/speedtest"):
         stats.runSpeedTest()
         conn.respond(text: "ok")

@@ -1,0 +1,8 @@
+[
+  {"title": "1:1 review", "all_day": false, "start": "2026-11-28T18:30:00Z"},
+  {"title": "Standup", "all_day": false, "start": "2026-11-28T12:00:00Z"},
+  {"title": "Company offsite", "all_day": true, "start": null},
+  {"title": "Design sync", "all_day": false, "start": "2026-11-28T11:15:00-03:00"},
+  {"title": "Yesterday retro", "all_day": false, "start": "2026-11-27T16:00:00Z"},
+  {"title": "Tomorrow planning", "all_day": false, "start": "2026-11-29T10:00:00Z"}
+]
