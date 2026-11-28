@@ -795,10 +795,28 @@
   // Today's events on the Hub (gmail and insightlab only, max 6, all-day first, epoch times).
   var agenda = null;
   var AGENDA_COL = { gmail: '#64d2ff', insightlab: '#30d158' };
+  function isToday(sec) {
+    if (typeof sec !== 'number' || !isFinite(sec)) return false;
+    var d = new Date(sec * 1000), n = new Date();
+    return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+  }
   function renderAgenda() {
     var box = $('hubAgendaList');
     box.innerHTML = '';
-    var list = (agenda && agenda.events) || [];
+    if (!agenda || !isToday(agenda.at)) {
+      agenda = null;
+      el('empty-note', box, '–');
+      return;
+    }
+    if (agenda.status === 'unconfigured') {
+      el('empty-note', box, 'Agenda não configurada');
+      return;
+    }
+    if (agenda.status !== 'ok') {
+      el('empty-note', box, 'Agenda indisponível');
+      return;
+    }
+    var list = agenda.events || [];
     if (!list.length) {
       el('empty-note', box, 'Sem eventos hoje');
       return;
@@ -816,8 +834,13 @@
   function pollAgenda() {
     if (view !== 'hub') return;
     xhr('GET', url('/agenda'), null, function (s, text) {
-      if (s !== 200) return;
-      try { agenda = JSON.parse(text); } catch (e) { return; }
+      if (s !== 200) {
+        if (agenda && !isToday(agenda.at)) { agenda = null; renderAgenda(); }
+        return;
+      }
+      var next;
+      try { next = JSON.parse(text); } catch (e) { return; }
+      agenda = next;
       renderAgenda();
     });
   }

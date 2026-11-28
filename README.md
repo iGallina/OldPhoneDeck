@@ -102,7 +102,7 @@ iPhone (Safari)                     Mac: oldphonedeck (Swift, no dependencies)
 | Batteries | IOKit power sources, `ioreg -r -k BatteryPercent`, `system_profiler SPBluetoothDataType` |
 | Hub: AI limits | Reads `cache-claude/codex/agy.json` from `~/Tools/smalltv/state/` (`GET /ai`). Antigravity's remaining fraction becomes used %; dates are sent as epoch seconds |
 | Hub: PC stats | `host_processor_info` tick deltas, `host_statistics64`, `vm.swapusage`, `kern.memorystatus_vm_pressure_level`, `statvfs` on the Data volume (`host` in `GET /stats`) |
-| Hub: Agenda | Runs `~/Tools/smalltv/bin/calevents` for allowed accounts (`gmail`, `insightlab` only; `GET /agenda`), returning up to 6 of today's events (all-day first, times as epoch seconds); empty list if missing or denied |
+| Hub: Agenda | Runs `~/Tools/smalltv/bin/calevents` for allowed accounts configured in `~/Tools/smalltv/config.local.json` (`gmail`, `insightlab` only; `GET /agenda`, cached 180 s), returning `{at, events, status}` (`ok`/`unconfigured`/`error`) with up to 6 of today's events (São Paulo day, all-day first, times as epoch seconds) |
 | HTTPS | Local CA and server certificate generated with the built-in `openssl`, served as an iOS profile |
 
 The whole phone UI is one file, [`Sources/oldphonedeck/web/index.html`](Sources/oldphonedeck/web/index.html). It's deliberately written in ES5 (no arrow functions, `let`, `fetch`…) so iOS 8/9 Safari can run it.
