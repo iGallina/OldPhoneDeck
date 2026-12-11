@@ -39,6 +39,8 @@ PENDING_ALERT_AFTER = datetime.timedelta(minutes=10)
 RESUME_GAP_SECONDS = 120
 GRACE_COOLDOWN = 600  # seconds between two power-on graces: a child cannot chain power cycles
 ALERT_UNAUTHORIZED = "TV refused Mac remote — re-pair needed (adult at the TV)"
+ALERT_TV_UNREACHABLE = "TV not reachable: no limit is enforced (check the network)"
+UNREACHABLE_AFTER_TICKS = 4  # consecutive ticks with no power answer (4 x 15 s = 60 s)
 FAST_LAUNCH_GAP = 3  # seconds: the fast restricted check relaunches Glass Home at most this often
 FAST_FRONT_PAUSE = 30  # seconds of Glass Home in front, with no profile, before the fast check rests
 
@@ -73,6 +75,8 @@ class Daemon:
         self._bypass_until = None
         self._alert = None
         self._unauthorized = False
+        self._unreachable_ticks = 0  # consecutive ticks where the TV gave no power state
+        self._unreachable_alert = None
         self._day = None
         self._last_left = None
         self._countdown_started = False
@@ -181,6 +185,16 @@ class Daemon:
             self._unauthorized = True
             self._alert = ALERT_UNAUTHORIZED
         self.record("unauthorized")
+
+    def _track_unreachable(self, power) -> None:  # lock held
+        """Raise one alert after UNREACHABLE_AFTER_TICKS ticks with no power answer; clear on any answer."""
+        if power is not None:
+            self._unreachable_ticks, self._unreachable_alert = 0, None
+            return
+        self._unreachable_ticks += 1
+        if self._unreachable_ticks >= UNREACHABLE_AFTER_TICKS and self._unreachable_alert is None:
+            self._unreachable_alert = ALERT_TV_UNREACHABLE
+            self.record("tv_unreachable", ticks=self._unreachable_ticks)
 
     def _send(self, call, *args) -> bool:
         """Run a key/launch call under tv_lock (state lock NOT held). False when blocked or failed."""
@@ -343,6 +357,7 @@ class Daemon:
                 self._reset_warnings()
                 self._last_left = None
             self._power = power
+            self._track_unreachable(power)
             self._start_grace(now, power)
             if self._pending_clear and self.glasshome is not None and power == "on":
                 if self._pending_since is None:
@@ -629,6 +644,6 @@ class Daemon:
                 and self.policy.adult_grace.in_hours(now.time()) else None,
                 "bypassUntil": self._bypass_until.isoformat()
                 if self._bypass_until and self._bypass_until > now else None,
-                "alert": self._alert or self._gh_alert or self._usage_alert,
+                "alert": self._alert or self._gh_alert or self._usage_alert or self._unreachable_alert,
                 "events": list(self._events),
             }
