@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template: install-tvd.sh replaces __HOME__ with the real home directory. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>me.insightlab.tvd</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/python3</string>
+        <string>-m</string>
+        <string>tvd</string>
+        <string>run</string>
+        <string>--port</string>
+        <string>8050</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>__HOME__/.oldphonedeck/tvd-src</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
+    <key>ProcessType</key>
+    <string>Background</string>
+    <key>StandardOutPath</key>
+    <string>__HOME__/.oldphonedeck/logs/tvd.log</string>
+    <key>StandardErrorPath</key>
+    <string>__HOME__/.oldphonedeck/logs/tvd.log</string>
+</dict>
+</plist>
