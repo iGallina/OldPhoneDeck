@@ -20,11 +20,15 @@ TEMPLATE="${REPO}/scripts/tvd/${PLIST_NAME}"
 say "source: ${REPO}/tvd"
 say "target: ${SRC_DIR}/tvd"
 mkdir -p "${SRC_DIR}"
-rm -rf "${SRC_DIR}/tvd"
-cp -Rp "${REPO}/tvd" "${SRC_DIR}/tvd"
-find "${SRC_DIR}/tvd" -name __pycache__ -type d -prune -exec rm -rf {} +
+rm -rf "${SRC_DIR}/tvd.new"
+cp -Rp "${REPO}/tvd" "${SRC_DIR}/tvd.new"
+find "${SRC_DIR}/tvd.new" -name __pycache__ -type d -prune -exec rm -rf {} +
+rm -rf "${SRC_DIR}/tvd" && mv "${SRC_DIR}/tvd.new" "${SRC_DIR}/tvd"
 
 SHA="$(git -C "${REPO}" rev-parse HEAD)"
+if [ -n "$(git -C "${REPO}" status --porcelain -- tvd scripts/tvd)" ]; then
+  SHA="${SHA}-dirty"
+fi
 printf '%s\n' "${SHA}" > "${SRC_DIR}/VERSION"
 say "wrote ${SRC_DIR}/VERSION (${SHA})"
 
@@ -33,8 +37,11 @@ chmod 0700 "${LOG_DIR}"
 say "log dir ${LOG_DIR} set to mode 0700"
 
 mkdir -p "${AGENTS_DIR}"
-sed "s|__HOME__|${HOME}|g" "${TEMPLATE}" > "${AGENTS_DIR}/${PLIST_NAME}"
-plutil -lint "${AGENTS_DIR}/${PLIST_NAME}"
+TMP_PLIST="$(mktemp "${TVD_HOME}/${PLIST_NAME}.XXXXXX")"
+trap 'rm -f "${TMP_PLIST}"' EXIT
+sed "s|__HOME__|${HOME}|g" "${TEMPLATE}" > "${TMP_PLIST}"
+plutil -lint "${TMP_PLIST}"
+mv "${TMP_PLIST}" "${AGENTS_DIR}/${PLIST_NAME}"
 say "wrote ${AGENTS_DIR}/${PLIST_NAME}"
 
 say ""
