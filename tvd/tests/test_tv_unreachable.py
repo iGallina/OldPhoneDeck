@@ -89,3 +89,19 @@ class TVUnreachableAlert(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UnreachableOutranksOtherAlerts(unittest.TestCase):
+    def test_latched_gh_alert_does_not_hide_unreachable(self):
+        d, tv, clock = make()
+        d._gh_alert = daemon.ALERT_GLASSHOME
+        tv.power = None
+        tick(d, clock, 4)
+        self.assertEqual(d.state()["alert"], daemon.ALERT_TV_UNREACHABLE)
+
+    def test_latched_usage_alert_does_not_hide_unreachable(self):
+        d, tv, clock = make()
+        d._usage_alert = "usage history unreadable: budget treated as used up"
+        tv.power = None
+        tick(d, clock, 4)
+        self.assertEqual(d.state()["alert"], daemon.ALERT_TV_UNREACHABLE)

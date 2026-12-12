@@ -644,6 +644,6 @@ class Daemon:
                 and self.policy.adult_grace.in_hours(now.time()) else None,
                 "bypassUntil": self._bypass_until.isoformat()
                 if self._bypass_until and self._bypass_until > now else None,
-                "alert": self._alert or self._gh_alert or self._usage_alert or self._unreachable_alert,
+                "alert": self._alert or self._unreachable_alert or self._gh_alert or self._usage_alert,
                 "events": list(self._events),
             }
