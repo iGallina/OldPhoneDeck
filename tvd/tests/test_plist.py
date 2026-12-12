@@ -5,6 +5,7 @@ import unittest
 PLIST = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "tvd" / "me.insightlab.tvd.plist"
 
 
+@unittest.skipUnless(PLIST.exists(), "plist template not in this copy (installed tvd-src)")
 class LaunchAgentPlist(unittest.TestCase):
     def setUp(self):
         with open(str(PLIST), "rb") as f:
